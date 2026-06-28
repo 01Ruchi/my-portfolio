@@ -14,7 +14,7 @@ const LINKS = {
   linkedin: "https://www.linkedin.com/in/ruchi-dwivedi-ba02a7281/",
   drive: "https://drive.google.com/drive/folders/1sEQCag_dYq_NFQwrLq0ZrnZBqU47pzQp", // work / project files
   github: "https://github.com/01Ruchi/",                     // ← add later
-  email: "mailto:you@email.com",   // ← add later
+  email: "mailto:xibruchidwivedi@gmail.com",   // ← add later
 };
 
 const ROLES = ["Embedded Systems", "Custom PCBs", "VLSI & Compact Modeling", "EV Telemetry", "IoT Pipelines"];
@@ -32,28 +32,28 @@ const FILTERS = ["All", "PCB", "Embedded", "FPGA", "IoT"];
 const PROJECTS = [
   {
     id: "attiny", kicker: "Custom PCB", title: "ATtiny Development Board",
-    img: "3D render of the fabricated ATtiny board", tags: ["PCB", "AVR", "Embedded"],
+    img: "3D render of the fabricated ATtiny board", image: "/attiny.jpeg", tags: ["PCB", "AVR", "Embedded"],
     blurb: "A compact, breadboard-friendly dev board for the ATtiny — taken from schematic all the way to a fabricated PCB.",
     features: ["USB-C interface with proper CC configuration", "External clock and decoupling for stable operation", "GPIO, ADC, and SPI broken out to headers", "Compact, modular board layout"],
     learned: ["MCU hardware design & pin mapping", "Power decoupling and signal routing"],
   },
   {
     id: "esp32-relay", kicker: "Custom PCB · Power", title: "ESP32 16-Channel Relay Control System",
-    img: "Populated 16-channel relay control PCB", tags: ["PCB", "Embedded"],
+    img: "Populated 16-channel relay control PCB", image: "/relaypcb.jpeg", tags: ["PCB", "Embedded"],
     blurb: "An industrial-style relay controller that drives 16 outputs over CAN and I²C, with a clean three-rail power tree.",
     features: ["16-channel relay control via MCP23017 + ULN2803A", "CAN communication using SN65HVD230", "USB-UART programming over CP2102", "Multi-stage power: 12 V → 5 V → 3.3 V", "I²C-based GPIO expansion"],
     learned: ["Multi-voltage power system design", "Communication protocols — I²C, UART, CAN"],
   },
   {
     id: "telemetry-fpga", kicker: "System · FPGA + ESP32 co-design", title: "Advanced Vehicle Telemetry & FPGA Alert System",
-    img: "Telemetry breadboard, Grafana dashboard & Node-RED flow", tags: ["FPGA", "IoT", "Embedded"],
+    img: "Telemetry breadboard, Grafana dashboard & Node-RED flow", image: "", tags: ["FPGA", "IoT", "Embedded"],
     blurb: "A real-time vehicle telemetry platform: sensor data is published over MQTT, stored in MySQL, charted in Grafana, and an FPGA + ESP32 pair fires instant hardware safety alerts.",
     stack: ["ESP32", "FPGA", "Verilog", "MQTT", "Node-RED", "MySQL", "Grafana", "Embedded C"],
     result: "Deployed the full telemetry pipeline with FPGA-based real-time alerts.",
   },
   {
     id: "nrz", kicker: "Signals", title: "NRZ Line Coding on ATmega2560",
-    img: "Oscilloscope trace of the NRZ bitstream", tags: ["Embedded", "Signals"],
+    img: "Oscilloscope trace of the NRZ bitstream", image: "", tags: ["Embedded", "Signals"],
     blurb: "Generated and validated digital line-coding signals with timing-critical GPIO control, verified on a scope.",
     features: ["Digital bitstream generated via GPIO pins", "Precise timing control using delays", "Real-time signal observation on an oscilloscope"],
     learned: ["Line-coding fundamentals + Proteus", "ATmega2560 programming in Embedded C"],
@@ -150,6 +150,9 @@ export default function Portfolio() {
   const word = useTypewriter(ROLES, reduce);
   const reticle = useRef(null);
   const progress = useRef(null);
+  const navRef = useRef(null);
+  const heroBg = useRef(null);
+  const heroWrap = useRef(null);
 
   /* apply theme */
   useLayoutEffect(() => {
@@ -177,17 +180,25 @@ export default function Portfolio() {
     return () => io.disconnect();
   }, []);
 
-  /* scroll progress trace */
+  /* scroll: progress trace + nav state + hero parallax */
   useEffect(() => {
-    const bar = progress.current; if (!bar) return;
-    const onScroll = () => {
-      const h = document.documentElement;
-      const p = h.scrollTop / (h.scrollHeight - h.clientHeight || 1);
-      bar.style.transform = `scaleX(${Math.min(1, Math.max(0, p))})`;
+    const bar = progress.current, nav = navRef.current, bg = heroBg.current, hw = heroWrap.current;
+    let ticking = false;
+    const update = () => {
+      const h = document.documentElement, y = h.scrollTop;
+      const p = y / (h.scrollHeight - h.clientHeight || 1);
+      if (bar) bar.style.transform = `scaleX(${Math.min(1, Math.max(0, p))})`;
+      if (nav) nav.classList.toggle("scrolled", y > 14);
+      if (!reduce && y < 900) {
+        if (bg) bg.style.transform = `translateY(${y * 0.28}px)`;
+        if (hw) { hw.style.transform = `translateY(${y * 0.12}px)`; hw.style.opacity = String(Math.max(0, 1 - y / 560)); }
+      }
+      ticking = false;
     };
-    onScroll(); window.addEventListener("scroll", onScroll, { passive: true });
+    const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+    update(); window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [reduce]);
 
   /* EC cursor reticle (desktop, motion-on only) */
   useEffect(() => {
@@ -232,26 +243,28 @@ export default function Portfolio() {
       </div>
 
       {/* NAV */}
-      <header className="nav">
+      <header className="nav" ref={navRef}>
         <div className="nav-in">
           <a className="brand" href="#top"><span className="brand-dot" />Ruchi&nbsp;Dwivedi</a>
           <nav className="nav-links">
             {NAV.map((n) => <a key={n.id} href={"#" + n.id} className={active === n.id ? "on" : ""}>{n.label}</a>)}
           </nav>
-          <button className="icon-btn" onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-            aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
-            {theme === "dark" ? Ico.sun({ className: "i18" }) : Ico.moon({ className: "i18" })}
-          </button>
-          <a className="btn btn-sm" href={LINKS.resume} target="_blank" rel="noreferrer">Résumé {Ico.arrow({ className: "i12" })}</a>
+          <div className="nav-actions">
+            <button className="icon-btn" onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}>
+              {theme === "dark" ? Ico.sun({ className: "i18" }) : Ico.moon({ className: "i18" })}
+            </button>
+            <a className="btn btn-sm" href={LINKS.resume} target="_blank" rel="noreferrer">Résumé {Ico.arrow({ className: "i12" })}</a>
+          </div>
         </div>
       </header>
 
       {/* HERO */}
       <section id="top" className="hero">
-        <div className="hero-bg" aria-hidden="true">
+        <div className="hero-bg" aria-hidden="true" ref={heroBg}>
           {nodes.map((n, i) => <span key={i} className="node" style={{ left: n.l + "%", top: n.t + "%", animationDelay: n.d + "s" }} />)}
         </div>
-        <div className="wrap">
+        <div className="wrap" ref={heroWrap}>
           <p className="eyebrow">ECE Undergrad · Embedded · PCB · VLSI</p>
           <h1 className="name">Ruchi Dwivedi</h1>
           <p className="type-line">Currently building <span className="type">{word}</span><span className="caret" /></p>
@@ -307,7 +320,9 @@ export default function Portfolio() {
             {shown.map((p, i) => (
               <article className="card" key={p.id} style={{ animationDelay: i * 80 + "ms" }}>
                 <div className="card-top"><span className="kicker">{p.kicker}</span><h3>{p.title}</h3></div>
-                <Placeholder label={p.img} />
+                {p.image
+                  ? <img className="ph-img" src={p.image} alt={p.title} loading="lazy" />
+                  : <Placeholder label={p.img} />}
                 <p className="blurb">{p.blurb}</p>
                 {p.stack && <div className="tagrow">{p.stack.map((t) => <span key={t} className="tag">{t}</span>)}</div>}
                 {p.features && (
@@ -329,7 +344,7 @@ export default function Portfolio() {
           <SectionHead n="Experience" sub="Internships, teams, and competition wins." />
           <div className="timeline">
             {EXPERIENCE.map((e, i) => (
-              <div className="t-item reveal" key={i} style={{ transitionDelay: i * 90 + "ms" }}>
+              <div className="t-item reveal reveal-left" key={i} style={{ transitionDelay: i * 90 + "ms" }}>
                 <div className="t-marker" />
                 <div className="t-body">
                   <div className="t-head"><h3>{e.role}{e.status && <span className="badge">{e.status}</span>}</h3><span className="t-date">{e.date}</span></div>
@@ -427,15 +442,24 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:0}
 .reticle .dot{fill:var(--accent);stroke:none}
 
 /* NAV */
-.nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--paper) 82%,transparent);
-  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);transition:background-color .35s,border-color .35s}
-.nav-in{max-width:var(--maxw);margin:0 auto;padding:11px 28px;display:flex;align-items:center;gap:16px}
-.brand{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px;display:flex;align-items:center;gap:9px}
-.brand-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--tint)}
-.nav-links{display:flex;gap:22px;margin-left:auto;font-size:14px}
-.nav-links a{color:var(--muted);font-weight:500;position:relative;padding:4px 0;transition:color .18s}
-.nav-links a:hover{color:var(--ink)} .nav-links a.on{color:var(--accent)}
-.nav-links a.on::after{content:"";position:absolute;left:0;right:0;bottom:-2px;height:2px;background:var(--accent);border-radius:2px}
+.nav{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--paper) 80%,transparent);
+  backdrop-filter:blur(12px);border-bottom:1px solid transparent;
+  transition:background-color .35s,border-color .35s,box-shadow .3s}
+.nav.scrolled{border-bottom-color:var(--line);box-shadow:0 8px 30px rgba(15,18,25,.07)}
+:root.dark .nav.scrolled{box-shadow:0 8px 30px rgba(0,0,0,.45)}
+.nav-in{max-width:var(--maxw);margin:0 auto;padding:15px 28px;display:flex;align-items:center;
+  justify-content:space-between;gap:24px;transition:padding .25s ease}
+.nav.scrolled .nav-in{padding:9px 28px}
+.brand{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15.5px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.brand-dot{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--tint);
+  transition:box-shadow .3s}
+.brand:hover .brand-dot{box-shadow:0 0 0 5px var(--tint),0 0 10px var(--accent-glow)}
+.nav-links{flex:1;display:flex;justify-content:center;gap:4px;font-size:14px}
+.nav-links a{color:var(--muted);font-weight:500;padding:8px 15px;border-radius:9px;
+  transition:color .18s,background .18s}
+.nav-links a:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 6%,transparent)}
+.nav-links a.on{color:var(--accent);background:var(--tint)}
+.nav-actions{display:flex;align-items:center;gap:10px;flex-shrink:0}
 .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;
   border:1px solid var(--line);background:var(--surface);color:var(--ink2);cursor:pointer;transition:all .18s}
 .icon-btn:hover{color:var(--accent);border-color:var(--accent);transform:translateY(-1px)}
@@ -456,7 +480,7 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:0}
 
 /* HERO */
 .hero{position:relative;padding:96px 0 72px;overflow:hidden}
-.hero-bg{position:absolute;inset:0;z-index:0;opacity:.55;
+.hero-bg{position:absolute;inset:0;z-index:0;opacity:.55;will-change:transform;
   background-image:linear-gradient(var(--line2) 1px,transparent 1px),linear-gradient(90deg,var(--line2) 1px,transparent 1px);
   background-size:34px 34px;
   -webkit-mask-image:radial-gradient(120% 80% at 20% 12%,#000 0%,transparent 64%);mask-image:radial-gradient(120% 80% at 20% 12%,#000 0%,transparent 64%)}
@@ -488,7 +512,8 @@ h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-.02em;margin:0}
 .band{padding:80px 0;border-top:1px solid var(--line)}
 .band-alt{background:var(--surface)}
 .sec-head{margin-bottom:38px}
-.sec-rule{display:block;width:40px;height:2px;background:var(--accent);margin-bottom:14px;border-radius:2px}
+.sec-rule{display:block;width:0;height:2px;background:var(--accent);margin-bottom:14px;border-radius:2px;transition:width .55s cubic-bezier(.2,.7,.2,1) .15s}
+.reveal.in .sec-rule{width:40px}
 .sec-label{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
 .sec-sub{font-family:'Space Grotesk',sans-serif;font-size:clamp(1.4rem,3vw,2rem);font-weight:600;letter-spacing:-.02em;color:var(--ink);margin:8px 0 0;max-width:24ch}
 
@@ -568,8 +593,9 @@ ul.dash li::before{content:"–";position:absolute;left:0;color:var(--accent)}
 .ph-img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;margin-top:6px;display:block}
 
 /* scroll reveal */
-.reveal{opacity:0;transform:translateY(16px);transition:opacity .6s ease,transform .6s ease}
+.reveal{opacity:0;transform:translateY(20px);transition:opacity .7s cubic-bezier(.2,.7,.2,1),transform .7s cubic-bezier(.2,.7,.2,1)}
 .reveal.in{opacity:1;transform:none}
+.reveal-left{transform:translateX(-26px)}
 
 @media (max-width:760px){
   .nav-links{display:none}
